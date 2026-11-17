@@ -1,0 +1,35 @@
+Hostname:       Cait-Estelle
+My PID:         14757
+Process count:  29
+PID namespace:  pid:[4026532223]
+UTS namespace:  uts:[4026532222]
+
+--- Visible processes ---
+    PID    PPID COMMAND
+      1       0 systemd
+      2       1 init-systemd(Ub
+      6       2 init
+    133       1 chronyd-starter
+    140       1 cron
+    146       1 dbus-daemon
+    163       1 networkd-dispat
+    170       1 systemd-logind
+    279     133 chronyd
+    281     279 chronyd
+    288       1 unattended-upgr
+    291       1 agetty
+    333       2 SessionLeader
+    334     333 Relay(335)
+    335     334 bash
+    336       2 login
+    381       1 systemd
+    383     381 (sd-pam)
+    411     336 bash
+   6163       1 rsyslogd
+   8040       1 systemd-journal
+  11876       1 systemd-udevd
+  12280       1 systemd-resolve
+  12801     381 dbus-daemon
+  12905       1 polkitd
+  14757     335 bash
+  14764   14757 ps

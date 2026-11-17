@@ -1,0 +1,37 @@
+=== Process Information ===
+Process ID: 14708
+Parent Process ID: 335
+Hostname: Cait-Estelle
+
+=== Current Processes ===
+    PID    PPID COMMAND
+      1       0 systemd
+      2       1 init-systemd(Ub
+      6       2 init
+    133       1 chronyd-starter
+    140       1 cron
+    146       1 dbus-daemon
+    163       1 networkd-dispat
+    170       1 systemd-logind
+    279     133 chronyd
+    281     279 chronyd
+    288       1 unattended-upgr
+    291       1 agetty
+    333       2 SessionLeader
+    334     333 Relay(335)
+    335     334 bash
+    336       2 login
+    381       1 systemd
+    383     381 (sd-pam)
+    411     336 bash
+   6163       1 rsyslogd
+   8040       1 systemd-journal
+  11876       1 systemd-udevd
+  12280       1 systemd-resolve
+  12801     381 dbus-daemon
+  12905       1 polkitd
+  14701   11876 (udev-worker)
+  14702   11876 (udev-worker)
+  14708     335 python3
+  14709   14708 ps
+
