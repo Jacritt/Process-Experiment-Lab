@@ -1,3 +1,4 @@
+
 using System;
 using System.Diagnostics;
 using UnityEngine;
@@ -12,19 +13,19 @@ public class ProcessExperimentController : MonoBehaviour
     private void Start()
     {
         runButton.onClick.AddListener(RunExperiment);
-        resultsText.text = "Click the button to run the experiment.";
+        resultsText.text = "Click the Basics button to learn about Linux processes.";
     }
 
     private void RunExperiment()
     {
-        resultsText.text = "Running Linux experiment...";
+        resultsText.text = "Loading Linux Process Basics...";
 
         try
         {
             ProcessStartInfo startInfo = new ProcessStartInfo();
             startInfo.FileName = "wsl.exe";
             startInfo.Arguments =
-                "--exec python3 /home/josh/process-lab/process_info.py";
+                "--exec python3 /home/josh/process-lab/basics_info.py";
 
             startInfo.UseShellExecute = false;
             startInfo.RedirectStandardOutput = true;
@@ -48,7 +49,7 @@ public class ProcessExperimentController : MonoBehaviour
                 else
                 {
                     resultsText.text =
-                        "Experiment failed:\n" + errors;
+                        "Unable to load Basics information:\n" + errors;
                 }
             }
         }
