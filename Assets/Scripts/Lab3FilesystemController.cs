@@ -1,6 +1,8 @@
 
+
 using System;
 using System.Diagnostics;
+using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -37,9 +39,7 @@ public class Lab3FilesystemController : MonoBehaviour
         normalFilesystemPanel.SetActive(true);
         restrictedFilesystemPanel.SetActive(false);
 
-        string output = RunPythonScript("normal");
-        normalOutputText.text = output;
-
+        normalOutputText.text = RunPythonScript("normal");
         statusText.text = "Normal filesystem displayed.";
     }
 
@@ -48,9 +48,7 @@ public class Lab3FilesystemController : MonoBehaviour
         normalFilesystemPanel.SetActive(false);
         restrictedFilesystemPanel.SetActive(true);
 
-        string output = RunPythonScript("restricted");
-        restrictedOutputText.text = output;
-
+        restrictedOutputText.text = RunPythonScript("restricted");
         statusText.text = "Restricted filesystem displayed.";
     }
 
@@ -59,10 +57,9 @@ public class Lab3FilesystemController : MonoBehaviour
         normalFilesystemPanel.SetActive(true);
         restrictedFilesystemPanel.SetActive(true);
 
-        string normal = RunPythonScript("normal");
-        string restricted = RunPythonScript("restricted");
+        normalOutputText.text = RunPythonScript("normal");
 
-        normalOutputText.text = normal;
+        string restricted = RunPythonScript("restricted");
 
         restrictedOutputText.text =
             restricted +
@@ -77,15 +74,49 @@ public class Lab3FilesystemController : MonoBehaviour
         statusText.text = "Side-by-side comparison completed.";
     }
 
+    private string GetWslPath(string windowsPath)
+    {
+        ProcessStartInfo info = new ProcessStartInfo();
+        info.FileName = "wsl.exe";
+        info.Arguments = "--exec wslpath -a \"" + windowsPath + "\"";
+        info.UseShellExecute = false;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        info.CreateNoWindow = true;
+
+        using (Process process = new Process())
+        {
+            process.StartInfo = info;
+            process.Start();
+
+            string output = process.StandardOutput.ReadToEnd().Trim();
+            string errors = process.StandardError.ReadToEnd();
+
+            process.WaitForExit();
+
+            if (process.ExitCode != 0)
+                throw new Exception(errors);
+
+            return output;
+        }
+    }
+
     private string RunPythonScript(string mode)
     {
         try
         {
-            ProcessStartInfo startInfo = new ProcessStartInfo();
+            string windowsPath = Path.Combine(
+                Application.streamingAssetsPath,
+                "LinuxScripts",
+                "filesystem_demo.py"
+            );
 
+            string wslPath = GetWslPath(windowsPath);
+
+            ProcessStartInfo startInfo = new ProcessStartInfo();
             startInfo.FileName = "wsl.exe";
             startInfo.Arguments =
-                "--exec python3 /home/josh/process-lab/filesystem_demo.py " + mode;
+                "--exec python3 \"" + wslPath + "\" " + mode;
 
             startInfo.UseShellExecute = false;
             startInfo.RedirectStandardOutput = true;

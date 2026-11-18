@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ProcessTree.unity
     guid: 54b9f8fbe4fdf314f81d63478350b98d
+  - enabled: 1
+    path: Assets/Scenes/Lab3.unity
+    guid: b48aa7a976ae1ff4bb24c1323b69d8bb
   m_configObjects: {}

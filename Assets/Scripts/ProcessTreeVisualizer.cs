@@ -8,6 +8,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Debug = UnityEngine.Debug;
+using System.IO;
 
 public class ProcessTreeVisualizer : MonoBehaviour
 {
@@ -31,6 +32,7 @@ public class ProcessTreeVisualizer : MonoBehaviour
     }
 
 
+
     private IEnumerator RunLinuxExperiment()
     {
         ClearTree();
@@ -39,15 +41,24 @@ public class ProcessTreeVisualizer : MonoBehaviour
         Process process = null;
         string output = "";
         string errors = "";
-        int exitCode = -1;
         string launchError = null;
+        int exitCode = -1;
 
         try
         {
+            string windowsPath = Path.Combine(
+                Application.streamingAssetsPath,
+                "LinuxScripts",
+                "process_tree.py"
+            );
+
+            string wslPath = GetWslPath(windowsPath);
+
             ProcessStartInfo info = new ProcessStartInfo();
             info.FileName = "wsl.exe";
             info.Arguments =
-                "--exec python3 /home/josh/process-lab/process_tree.py";
+                "--exec python3 \"" + wslPath + "\"";
+
             info.UseShellExecute = false;
             info.RedirectStandardOutput = true;
             info.RedirectStandardError = true;
@@ -56,91 +67,52 @@ public class ProcessTreeVisualizer : MonoBehaviour
             process = new Process();
             process.StartInfo = info;
             process.Start();
-
-            var stdout = new StringBuilder();
-            var stderr = new StringBuilder();
-
-            process.OutputDataReceived += (s, e) =>
-            {
-                if (e.Data != null)
-                    stdout.AppendLine(e.Data);
-            };
-
-            process.ErrorDataReceived += (s, e) =>
-            {
-                if (e.Data != null)
-                    stderr.AppendLine(e.Data);
-            };
-
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
         }
         catch (Exception ex)
         {
             launchError = ex.Message;
         }
 
-        // Yield outside the try-catch block.
         if (launchError != null)
         {
             statusText.text = "Could not start Linux:\n" + launchError;
+
             if (process != null)
                 process.Dispose();
+
             yield break;
         }
+
+        // Read the output while the experiment runs.
+        var stdout = new StringBuilder();
+        var stderr = new StringBuilder();
+
+        process.OutputDataReceived += (s, e) =>
+        {
+            if (e.Data != null)
+                stdout.AppendLine(e.Data);
+        };
+
+        process.ErrorDataReceived += (s, e) =>
+        {
+            if (e.Data != null)
+                stderr.AppendLine(e.Data);
+        };
+
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
 
         while (!process.HasExited)
             yield return null;
 
-        // Let asynchronous output callbacks finish.
-        yield return null;
+        // Finish collecting asynchronous output.
+        process.WaitForExit();
 
-        try
-        {
-            exitCode = process.ExitCode;
-        }
-        catch (Exception ex)
-        {
-            errors = ex.Message;
-        }
+        output = stdout.ToString();
+        errors = stderr.ToString();
+        exitCode = process.ExitCode;
 
         process.Dispose();
-
-        // The callbacks collected output while the process ran.
-        // Give them a moment to finish before reading the buffers.
-        // The process has exited, so its streams should now be complete.
-        if (exitCode != 0)
-        {
-            statusText.text = "Experiment failed:\n" + errors;
-            yield break;
-        }
-
-        // Run the experiment again to collect the output synchronously.
-        // This avoids depending on asynchronous callback timing.
-        try
-        {
-            ProcessStartInfo info = new ProcessStartInfo();
-            info.FileName = "wsl.exe";
-            info.Arguments =
-                "--exec python3 /home/josh/process-lab/process_tree.py";
-            info.UseShellExecute = false;
-            info.RedirectStandardOutput = true;
-            info.RedirectStandardError = true;
-            info.CreateNoWindow = true;
-
-            using (Process retry = Process.Start(info))
-            {
-                output = retry.StandardOutput.ReadToEnd();
-                errors = retry.StandardError.ReadToEnd();
-                retry.WaitForExit();
-                exitCode = retry.ExitCode;
-            }
-        }
-        catch (Exception ex)
-        {
-            statusText.text = "Could not read experiment output:\n" + ex.Message;
-            yield break;
-        }
 
         if (exitCode != 0)
         {
@@ -149,6 +121,34 @@ public class ProcessTreeVisualizer : MonoBehaviour
         }
 
         DrawTree(output);
+    }
+
+
+    private string GetWslPath(string windowsPath)
+    {
+        ProcessStartInfo info = new ProcessStartInfo();
+        info.FileName = "wsl.exe";
+        info.Arguments = "--exec wslpath -a \"" + windowsPath + "\"";
+        info.UseShellExecute = false;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        info.CreateNoWindow = true;
+
+        using (Process process = new Process())
+        {
+            process.StartInfo = info;
+            process.Start();
+
+            string output = process.StandardOutput.ReadToEnd().Trim();
+            string errors = process.StandardError.ReadToEnd();
+
+            process.WaitForExit();
+
+            if (process.ExitCode != 0)
+                throw new Exception(errors);
+
+            return output;
+        }
     }
 
 

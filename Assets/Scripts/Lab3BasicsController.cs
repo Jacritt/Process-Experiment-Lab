@@ -1,6 +1,8 @@
 
+
 using System;
 using System.Diagnostics;
+using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -20,10 +22,46 @@ public class Lab3BasicsController : MonoBehaviour
     {
         try
         {
+            string windowsPath = Path.Combine(
+                Application.streamingAssetsPath,
+                "LinuxScripts",
+                "lab3_basics.py"
+            );
+
+            ProcessStartInfo pathInfo = new ProcessStartInfo();
+            pathInfo.FileName = "wsl.exe";
+            pathInfo.Arguments =
+                "--exec wslpath -a \"" + windowsPath + "\"";
+
+            pathInfo.UseShellExecute = false;
+            pathInfo.RedirectStandardOutput = true;
+            pathInfo.RedirectStandardError = true;
+            pathInfo.CreateNoWindow = true;
+
+            string wslPath;
+
+            using (Process pathProcess = new Process())
+            {
+                pathProcess.StartInfo = pathInfo;
+                pathProcess.Start();
+
+                wslPath = pathProcess.StandardOutput.ReadToEnd().Trim();
+                string pathErrors = pathProcess.StandardError.ReadToEnd();
+
+                pathProcess.WaitForExit();
+
+                if (pathProcess.ExitCode != 0 || string.IsNullOrEmpty(wslPath))
+                {
+                    resultsText.text =
+                        "Unable to locate Python file:\n" + pathErrors;
+                    return;
+                }
+            }
+
             ProcessStartInfo startInfo = new ProcessStartInfo();
             startInfo.FileName = "wsl.exe";
             startInfo.Arguments =
-                "--exec python3 /home/josh/process-lab/lab3_basics.py";
+                "--exec python3 \"" + wslPath + "\"";
 
             startInfo.UseShellExecute = false;
             startInfo.RedirectStandardOutput = true;
