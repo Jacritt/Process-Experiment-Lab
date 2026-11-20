@@ -1,5 +1,4 @@
 
-
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -49,7 +48,7 @@ public class Lab3FilesystemController : MonoBehaviour
         restrictedFilesystemPanel.SetActive(true);
 
         restrictedOutputText.text = RunPythonScript("restricted");
-        statusText.text = "Restricted filesystem displayed.";
+        statusText.text = "Actual chroot filesystem displayed.";
     }
 
     private void ShowComparison()
@@ -59,19 +58,10 @@ public class Lab3FilesystemController : MonoBehaviour
 
         normalOutputText.text = RunPythonScript("normal");
 
-        string restricted = RunPythonScript("restricted");
+        restrictedOutputText.text = RunPythonScript("restricted");
 
-        restrictedOutputText.text =
-            restricted +
-            "\n\n================================\n" +
-            "EXPERIMENT SUMMARY\n\n" +
-            "The two directory structures are different.\n" +
-            "A chroot environment can change the apparent\n" +
-            "root directory seen by a process.\n\n" +
-            "IMPORTANT: This demonstration is a simulation.\n" +
-            "It does not execute the chroot command.";
-
-        statusText.text = "Side-by-side comparison completed.";
+        statusText.text = 
+            "--- EXPERIMENT SUMMARY --- chroot changes the apparent root directory.Only lab3-root files appear inside this view.chroot alone is not complete process isolation.";
     }
 
     private string GetWslPath(string windowsPath)
@@ -115,8 +105,9 @@ public class Lab3FilesystemController : MonoBehaviour
 
             ProcessStartInfo startInfo = new ProcessStartInfo();
             startInfo.FileName = "wsl.exe";
+
             startInfo.Arguments =
-                "--exec python3 \"" + wslPath + "\" " + mode;
+                "--user root --exec python3 \"" + wslPath + "\" " + mode;
 
             startInfo.UseShellExecute = false;
             startInfo.RedirectStandardOutput = true;
