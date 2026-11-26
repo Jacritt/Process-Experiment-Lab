@@ -1,15 +1,21 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using System;
 using System.Text;
+using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// Shows saved cgroup results (CPU quotas + memory limits) as a readable summary.
+// Shows saved cgroup results (CPU quotas + memory limits).
+// Main display: animated bars (CgroupBarVisualizer).
+// The text slot is optional: it shows a hint / error line, or, if no bar
+// visualizer is assigned, a plain-text summary of each experiment.
 public class Lab5CgroupController : MonoBehaviour
 {
     public Button showButton;
+
+    [Header("Bar view")]
+    public CgroupBarVisualizer bars;
+
+    [Header("Optional text (hint line, or text-only fallback)")]
     public TMP_Text resultsText;
 
     // File name inside <project>/results/ (change in the Inspector if needed).
@@ -17,13 +23,43 @@ public class Lab5CgroupController : MonoBehaviour
 
     private void Start()
     {
-        showButton.onClick.AddListener(ShowResults);
-        resultsText.text = "Click Show Results to see the CPU and memory limit experiments.";
+        if (bars != null)
+            bars.SetVisible(false);
+
+        if (showButton != null)
+            showButton.onClick.AddListener(ShowResults);
+
+        SetText("Click Show Results to see how CPU and memory limits are enforced.");
     }
 
     private void ShowResults()
     {
-        resultsText.text = Summarize(ResultsReader.Read(resultsFile));
+        string raw = ResultsReader.Read(resultsFile);
+        bool missing = raw.StartsWith("(missing file");
+
+        if (bars != null)
+        {
+            if (missing)
+            {
+                bars.SetVisible(false);
+                SetText(raw);
+                return;
+            }
+
+            bars.SetVisible(true);
+            bars.Draw(raw);
+            SetText("White line = the limit. Bars fill to what was measured.");
+            return;
+        }
+
+        // No bar visualizer assigned: fall back to the text summary.
+        SetText(missing ? raw : Summarize(raw));
+    }
+
+    private void SetText(string message)
+    {
+        if (resultsText != null)
+            resultsText.text = message;
     }
 
     // Each experiment in the file starts with "##### <label>".
