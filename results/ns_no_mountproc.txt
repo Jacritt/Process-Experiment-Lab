@@ -1,7 +1,9 @@
 Hostname:       lab-container
 My PID:         1
+fatal library error, lookup self
 Process count:  0
-PID namespace:  pid:[4026532296]
-UTS namespace:  uts:[4026532295]
+PID namespace:  pid:[4026532228]
+UTS namespace:  uts:[4026532224]
 
 --- Visible processes ---
+fatal library error, lookup self

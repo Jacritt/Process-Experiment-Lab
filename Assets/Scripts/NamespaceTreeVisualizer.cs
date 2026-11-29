@@ -22,6 +22,8 @@ public class NamespaceTreeVisualizer : MonoBehaviour
     [Header("Look")]
     public float maxRowHeight = 28f;
     public float indent = 30f;
+    public float infoHeight = 46f;      // room for the hostname / namespace-ID lines
+    public float infoFontSize = 15f;
 
     private static readonly Color NodeColor = new Color(0.18f, 0.28f, 0.42f);
     private static readonly Color RootColor = new Color(0.16f, 0.45f, 0.30f);
@@ -65,6 +67,15 @@ public class NamespaceTreeVisualizer : MonoBehaviour
 
         List<Node> roots = Parse(text, out int myPid, out int total);
 
+        // Hostname + namespace IDs, drawn as two small lines above the tree.
+        string info = ParseInfo(text);
+        float infoH = 0f;
+        if (info != null)
+        {
+            infoH = infoHeight;
+            CreateInfo(area, info, infoH, infoFontSize);
+        }
+
         if (count != null)
         {
             string word = total == 1 ? "process" : "processes";
@@ -83,25 +94,34 @@ public class NamespaceTreeVisualizer : MonoBehaviour
                 float ghostWidth = Mathf.Min(Mathf.Max(area.rect.width - 12f, 60f), 280f);
 
                 GameObject box = CreateNode(area, "this script  (" + myPid + ")",
-                                            new Vector2(6f, 0f), new Vector2(ghostWidth, 30f),
+                                            new Vector2(6f, -infoH), new Vector2(ghostWidth, 30f),
                                             ghost, 18f);
 
                 Outline outline = box.AddComponent<Outline>();
                 outline.effectColor = ThisScriptColor;
                 outline.effectDistance = new Vector2(2f, -2f);
 
-                topInset = 50f;
+                topInset = infoH + 50f;
+            }
+            else
+            {
+                topInset = infoH;
             }
 
-            CreateMessage(area,
-                "PID " + (myPid >= 0 ? myPid.ToString() : "?") +
-                " exists, but ps can't list it\n(no /proc mounted in this namespace)",
-                topInset);
+            string pidText = myPid >= 0 ? myPid.ToString() : "?";
+            string message = text.Contains("lookup self")
+                // ps itself failed: this namespace still sees the HOST's /proc
+                ? "PID " + pidText + " exists, but ps fails:\n\"lookup self\"\n" +
+                  "(/proc is still the host's, so it doesn't match this namespace)"
+                : "PID " + pidText + " exists, but ps can't list it\n" +
+                  "(nothing to read in /proc)";
+
+            CreateMessage(area, message, topInset);
             return;
         }
 
         // Shrink rows so the whole tree fits in the area.
-        float areaHeight = Mathf.Max(area.rect.height, 100f);
+        float areaHeight = Mathf.Max(area.rect.height - infoH, 100f);
         float rowH = Mathf.Min(maxRowHeight, areaHeight / total);
         float boxH = Mathf.Max(rowH - 3f, 8f);
         float font = Mathf.Clamp(boxH * 0.7f, 8f, 20f);
@@ -117,8 +137,8 @@ public class NamespaceTreeVisualizer : MonoBehaviour
             if (parentRow >= 0)
             {
                 float vx = (x - indent) + 10f;
-                float top = -(parentRow * rowH + boxH);
-                float bottom = -(myRow * rowH + boxH * 0.5f);
+                float top = -(infoH + parentRow * rowH + boxH);
+                float bottom = -(infoH + myRow * rowH + boxH * 0.5f);
 
                 // vertical segment down from the parent, then a stub across to this node
                 CreateLine(area, new Vector2(0.5f, 1f), new Vector2(vx, top),
@@ -137,7 +157,7 @@ public class NamespaceTreeVisualizer : MonoBehaviour
             float maxWidth = Mathf.Max(areaWidth - x - 4f, 60f);
             float width = Mathf.Min(maxWidth, label.Length * font * 0.55f + 24f);
             CreateNode(area, label,
-                       new Vector2(x, -(myRow * rowH)), new Vector2(width, boxH),
+                       new Vector2(x, -(infoH + myRow * rowH)), new Vector2(width, boxH),
                        color, font);
 
             foreach (Node kid in n.kids)
@@ -194,6 +214,52 @@ public class NamespaceTreeVisualizer : MonoBehaviour
         }
 
         return roots;
+    }
+
+    // Reads "Hostname:", "PID namespace:" and "UTS namespace:" lines.
+    // Returns two display lines, or null if the text has none of them.
+    private static string ParseInfo(string text)
+    {
+        string host = null, pidNs = null, utsNs = null;
+
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.Trim();
+            Match h = Regex.Match(line, @"^Hostname:\s*(\S+)");
+            Match p = Regex.Match(line, @"^PID namespace:\s*(\S+)");
+            Match u = Regex.Match(line, @"^UTS namespace:\s*(\S+)");
+
+            if (h.Success) host = h.Groups[1].Value;
+            if (p.Success) pidNs = p.Groups[1].Value;
+            if (u.Success) utsNs = u.Groups[1].Value;
+        }
+
+        if (host == null && pidNs == null && utsNs == null) return null;
+
+        return "hostname: <b>" + (host ?? "?") + "</b>\n" +
+               (pidNs ?? "pid:?") + "   " + (utsNs ?? "uts:?");
+    }
+
+    private static void CreateInfo(RectTransform parent, string info,
+                                   float height, float fontSize)
+    {
+        GameObject obj = new GameObject("Namespace info", typeof(RectTransform), typeof(TextMeshProUGUI));
+        obj.transform.SetParent(parent, false);
+
+        RectTransform rect = obj.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(-12f, height);
+
+        TMP_Text text = obj.GetComponent<TextMeshProUGUI>();
+        text.text = info;
+        text.fontSize = fontSize;
+        text.alignment = TextAlignmentOptions.TopLeft;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        text.enableWordWrapping = false;
+        text.color = new Color(0.92f, 0.92f, 0.92f);
     }
 
     private static GameObject CreateNode(RectTransform parent, string label,

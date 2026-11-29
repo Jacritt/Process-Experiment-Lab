@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +36,11 @@ public class CgroupBarVisualizer : MonoBehaviour
         public float value;        // CPU %, or MB reached
         public float limit = -1f;  // CPU % quota, or MB limit; -1 = no limit
         public bool killed;
+
+        // Filled in when several trials of the same setup are averaged.
+        public int trials = 1;
+        public float min;
+        public float max;
     }
 
     public void SetVisible(bool visible)
@@ -189,7 +195,12 @@ public class CgroupBarVisualizer : MonoBehaviour
 
         if (run.isCpu)
         {
-            text += "measured " + run.value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+            string how = run.trials > 1
+                ? "average of " + run.trials + " trials " +
+                  run.min.ToString("0.0", CultureInfo.InvariantCulture) + "-" +
+                  run.max.ToString("0.0", CultureInfo.InvariantCulture) + "%:  "
+                : "measured ";
+            text += how + run.value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
             text += run.limit >= 0f
                 ? "   (limit " + run.limit.ToString("0", CultureInfo.InvariantCulture) + "%)"
                 : "   (no limit)";
@@ -265,7 +276,53 @@ public class CgroupBarVisualizer : MonoBehaviour
             runs.Add(run);
         }
 
-        return runs;
+        return MergeTrials(runs);
+    }
+
+    // Labels like "CPU trial 3: quota 20%" are repeats of the same setup:
+    // merge them into one run ("CPU: quota 20%") holding the average.
+    private static List<Run> MergeTrials(List<Run> runs)
+    {
+        var merged = new List<Run>();
+        var byKey = new Dictionary<string, Run>();
+        var sums = new Dictionary<string, float>();
+
+        foreach (Run run in runs)
+        {
+            Match m = Regex.Match(run.label, @"^(\w+) trial \d+:\s*(.+)$");
+            if (!m.Success)
+            {
+                merged.Add(run);
+                continue;
+            }
+
+            string key = m.Groups[1].Value + ": " + m.Groups[2].Value;
+
+            if (!byKey.TryGetValue(key, out Run group))
+            {
+                group = new Run
+                {
+                    label = key,
+                    isCpu = run.isCpu,
+                    limit = run.limit,
+                    killed = run.killed,
+                    trials = 0,
+                    min = run.value,
+                    max = run.value
+                };
+                byKey[key] = group;
+                sums[key] = 0f;
+                merged.Add(group);
+            }
+
+            group.trials++;
+            group.min = Mathf.Min(group.min, run.value);
+            group.max = Mathf.Max(group.max, run.value);
+            sums[key] += run.value;
+            group.value = sums[key] / group.trials;
+        }
+
+        return merged;
     }
 
     private static string Find(string[] lines, string key)

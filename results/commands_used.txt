@@ -1,0 +1,6 @@
+sudo unshare --fork --pid --mount-proc --uts sh -c 'hostname lab-container; hostname; echo "PID: $$"; ps -ef'
+sudo unshare --fork --pid --mount-proc --uts bash -c 'hostname lab-container; bash experiments/namespace_compare.sh' > results/ns_isolated.txt
+sudo unshare --fork --pid --uts bash -c 'hostname lab-container; bash experiments/namespace_compare.sh' > results/ns_no_mountproc.txt
+Nov 17 13:55:25 Cait-Estelle sudo[14064]: estelle : TTY=/dev/pts/0 ; PWD=/home/estelle ; USER=root ; COMMAND=/usr/bin/unshare --fork --pid --mount-proc --uts sh -c hostname lab-container; hostname; echo \"PID: $$\"; ps -ef
+Nov 17 15:27:24 Cait-Estelle sudo[14776]: estelle : TTY=/dev/pts/0 ; PWD=/home/estelle/Process-Experiment-Lab ; USER=root ; COMMAND=/usr/bin/unshare --fork --pid --mount-proc --uts bash -c hostname lab-container; bash experiments/namespace_compare.sh
+Nov 17 15:27:33 Cait-Estelle sudo[14826]: estelle : TTY=/dev/pts/0 ; PWD=/home/estelle/Process-Experiment-Lab ; USER=root ; COMMAND=/usr/bin/unshare --fork --pid --uts bash -c hostname lab-container; bash experiments/namespace_compare.sh
