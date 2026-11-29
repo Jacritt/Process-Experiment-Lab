@@ -7,6 +7,8 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
 
 # IDE generated files
 .vs/
@@ -17,6 +19,21 @@
 *.suo
 *.user
 *.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# python
+bridge/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
 
 # Unity crash and debug files
 sysinfo.txt
@@ -25,3 +42,4 @@ sysinfo.txt
 # OS generated files
 .DS_Store
 Thumbs.db
+*~
