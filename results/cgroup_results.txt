@@ -1,0 +1,178 @@
+##### Memory: unlimited, 200 MB
+Command: sudo systemd-run --scope -q python3 experiments/memory_test.py 200
+Configured memory.max: max
+Target allocation (MB): 200
+Allocated 10 MB
+Allocated 20 MB
+Allocated 30 MB
+Allocated 40 MB
+Allocated 50 MB
+Allocated 60 MB
+Allocated 70 MB
+Allocated 80 MB
+Allocated 90 MB
+Allocated 100 MB
+Allocated 110 MB
+Allocated 120 MB
+Allocated 130 MB
+Allocated 140 MB
+Allocated 150 MB
+Allocated 160 MB
+Allocated 170 MB
+Allocated 180 MB
+Allocated 190 MB
+Allocated 200 MB
+Peak RSS (MB): 210.0
+Memory test finished.
+Exit status: 0
+
+##### Memory: limit 100M, allocate 200 MB
+Command: sudo systemd-run --scope -q -p MemoryMax=100M -p MemorySwapMax=0 python3 experiments/memory_test.py 200
+Configured memory.max: 104857600
+Target allocation (MB): 200
+Allocated 10 MB
+Allocated 20 MB
+Allocated 30 MB
+Allocated 40 MB
+Allocated 50 MB
+Allocated 60 MB
+Allocated 70 MB
+Allocated 80 MB
+Allocated 90 MB
+experiments/rerun_checks.sh: line 8:   664 Killed                     "$@" 2>&1
+Exit status: 137
+
+##### CPU trial 1: unlimited
+Command: sudo systemd-run --scope -q python3 experiments/cpu_test.py
+Configured cpu.max : n/a
+Iterations         : 40572563
+Wall time (s)      : 5.00
+CPU time used (s)  : 4.99
+Measured CPU share : 99.8%
+Exit status: 0
+
+##### CPU trial 1: quota 20%
+Command: sudo systemd-run --scope -q -p CPUQuota=20% python3 experiments/cpu_test.py
+Configured cpu.max : 20000 100000
+Iterations         : 3763805
+Wall time (s)      : 5.00
+CPU time used (s)  : 1.00
+Measured CPU share : 20.0%
+Exit status: 0
+
+##### CPU trial 1: quota 50%
+Command: sudo systemd-run --scope -q -p CPUQuota=50% python3 experiments/cpu_test.py
+Configured cpu.max : 50000 100000
+Iterations         : 11835773
+Wall time (s)      : 5.03
+CPU time used (s)  : 2.53
+Measured CPU share : 50.4%
+Exit status: 0
+
+##### CPU trial 2: unlimited
+Command: sudo systemd-run --scope -q python3 experiments/cpu_test.py
+Configured cpu.max : n/a
+Iterations         : 43586670
+Wall time (s)      : 5.00
+CPU time used (s)  : 4.99
+Measured CPU share : 99.8%
+Exit status: 0
+
+##### CPU trial 2: quota 20%
+Command: sudo systemd-run --scope -q -p CPUQuota=20% python3 experiments/cpu_test.py
+Configured cpu.max : 20000 100000
+Iterations         : 3445808
+Wall time (s)      : 5.08
+CPU time used (s)  : 1.01
+Measured CPU share : 19.8%
+Exit status: 0
+
+##### CPU trial 2: quota 50%
+Command: sudo systemd-run --scope -q -p CPUQuota=50% python3 experiments/cpu_test.py
+Configured cpu.max : 50000 100000
+Iterations         : 11488514
+Wall time (s)      : 5.00
+CPU time used (s)  : 2.51
+Measured CPU share : 50.1%
+Exit status: 0
+
+##### CPU trial 3: unlimited
+Command: sudo systemd-run --scope -q python3 experiments/cpu_test.py
+Configured cpu.max : n/a
+Iterations         : 43466887
+Wall time (s)      : 5.00
+CPU time used (s)  : 4.99
+Measured CPU share : 99.9%
+Exit status: 0
+
+##### CPU trial 3: quota 20%
+Command: sudo systemd-run --scope -q -p CPUQuota=20% python3 experiments/cpu_test.py
+Configured cpu.max : 20000 100000
+Iterations         : 4243319
+Wall time (s)      : 5.04
+CPU time used (s)  : 1.01
+Measured CPU share : 20.0%
+Exit status: 0
+
+##### CPU trial 3: quota 50%
+Command: sudo systemd-run --scope -q -p CPUQuota=50% python3 experiments/cpu_test.py
+Configured cpu.max : 50000 100000
+Iterations         : 12380240
+Wall time (s)      : 5.01
+CPU time used (s)  : 2.51
+Measured CPU share : 50.1%
+Exit status: 0
+
+##### CPU trial 4: unlimited
+Command: sudo systemd-run --scope -q python3 experiments/cpu_test.py
+Configured cpu.max : n/a
+Iterations         : 41714811
+Wall time (s)      : 5.00
+CPU time used (s)  : 5.00
+Measured CPU share : 100.0%
+Exit status: 0
+
+##### CPU trial 4: quota 20%
+Command: sudo systemd-run --scope -q -p CPUQuota=20% python3 experiments/cpu_test.py
+Configured cpu.max : 20000 100000
+Iterations         : 4088123
+Wall time (s)      : 5.01
+CPU time used (s)  : 1.01
+Measured CPU share : 20.1%
+Exit status: 0
+
+##### CPU trial 4: quota 50%
+Command: sudo systemd-run --scope -q -p CPUQuota=50% python3 experiments/cpu_test.py
+Configured cpu.max : 50000 100000
+Iterations         : 12701391
+Wall time (s)      : 5.00
+CPU time used (s)  : 2.51
+Measured CPU share : 50.2%
+Exit status: 0
+
+##### CPU trial 5: unlimited
+Command: sudo systemd-run --scope -q python3 experiments/cpu_test.py
+Configured cpu.max : n/a
+Iterations         : 43978961
+Wall time (s)      : 5.00
+CPU time used (s)  : 5.00
+Measured CPU share : 100.0%
+Exit status: 0
+
+##### CPU trial 5: quota 20%
+Command: sudo systemd-run --scope -q -p CPUQuota=20% python3 experiments/cpu_test.py
+Configured cpu.max : 20000 100000
+Iterations         : 3437519
+Wall time (s)      : 5.00
+CPU time used (s)  : 1.00
+Measured CPU share : 20.1%
+Exit status: 0
+
+##### CPU trial 5: quota 50%
+Command: sudo systemd-run --scope -q -p CPUQuota=50% python3 experiments/cpu_test.py
+Configured cpu.max : 50000 100000
+Iterations         : 12296161
+Wall time (s)      : 5.02
+CPU time used (s)  : 2.51
+Measured CPU share : 50.1%
+Exit status: 0
