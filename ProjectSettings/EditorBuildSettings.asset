@@ -20,4 +20,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/namespace.unity
     guid: 0dc72fa0b174fc64888fd308d3c10fb0
+  - enabled: 1
+    path: Assets/Scenes/Cgroups.unity
+    guid: 2a5c7b5101ed1d4498f1914d5c61a3d7
+  - enabled: 1
+    path: Assets/Scenes/Docker.unity
+    guid: c3b7f7d759ce6d04bbde39176838174f
   m_configObjects: {}
