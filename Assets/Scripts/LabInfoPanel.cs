@@ -35,10 +35,12 @@ public class LabInfoPanel : MonoBehaviour
     private const string NamespacesTitle = "Lab: Process isolation with namespaces";
 
     private const string NamespacesPurpose =
-    "The purpose of this lab is to show that a container is just an ordinary Linux " +
-    "process restricted by kernel features, by building one by hand with " +
-    "chroot, namespaces (unshare) and cgroup CPU and memory limits. " +
-    "We then compare the result with Docker to check that these building blocks are what Docker actually uses.";
+            "A namespace gives a process its own private view of part of the system. This lab uses two: " +
+        "a PID namespace, which has its own process list where the first process becomes PID 1, and a " +
+        "UTS namespace, which has its own hostname. They are created by hand with unshare, the same " +
+        "Linux feature that containers use for isolation. The command ps is run on the host and inside " +
+        "new namespaces to show how the view changes, and what else is needed for it to work: a " +
+        "matching /proc.";
 
     private const string NamespacesResults =
         "• <b>Host:</b> 29 processes in a tree rooted at systemd (PID 1). " +
