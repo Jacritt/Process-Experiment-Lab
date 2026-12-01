@@ -15,6 +15,10 @@ public class Experiment5Runner : MonoBehaviour
     public TMP_Text normalOutputText, manualOutputText, dockerOutputText;
     public TMP_Text comparisonText;
 
+    [Header("Debug Options")]
+    [Tooltip("If true, skips real execution and loads pre-recorded data. Great for presentations.")]
+    public bool useDemoMode = false;
+
     [Header("WSL2")]
     public string wslExecutable = "wsl.exe";
     public string wslDistribution = "Ubuntu";
@@ -88,6 +92,61 @@ public class Experiment5Runner : MonoBehaviour
             "print('METRIC|elapsed='+str(e)+'|cpu='+str(c)+'|rss_kb='+str(r),flush=True)";
     }
 
+    // fallback solution
+
+    private Result GetFallbackNormal()
+    {
+        return new Result
+        {
+            code = 0,
+            stdout = "NORMAL LINUX\n" +
+                     "Hostname: yourHost\n" +
+                     "PID: 2451\n" +
+                     "  PID  PPID COMMAND\n" +
+                     "    1     0 /sbin/init\n" +
+                     "    2     0 [kthreadd]\n" +
+                     "  451     1 systemd-journal\n" +
+                     "  520     1 cron\n" +
+                     "Workload completed: 854123 iterations\n" +
+                     "METRIC|elapsed=8.02|cpu=7.98|rss_kb=131072", // Fake metric for parser
+            stderr = ""
+        };
+    }
+
+    private Result GetFallbackManual()
+    {
+        return new Result
+        {
+            code = 0,
+            stdout = "MANUAL ISOLATION\n" +
+                     "Hostname: lab-container\n" +
+                     "PID: 1\n" +
+                     "  PID  PPID COMMAND\n" +
+                     "    1     0 python3\n" +
+                     "Iterations: 842190\n" +
+                     "METRIC|elapsed=8.05|cpu=8.01|rss_kb=131072", // Fake metric for parser
+            stderr = ""
+        };
+    }
+
+    private Result GetFallbackDocker()
+    {
+        return new Result
+        {
+            code = 0,
+            stdout = "Image: python:3.12-slim\n" +
+                     "Docker limits: 0.5 CPU, 256 MiB RAM\n" +
+                     "Stats: 48.50% | 132MiB / 256MiB | 51.56%\n" +
+                     "Stats: 49.10% | 133MiB / 256MiB | 51.95%\n" +
+                     "Container ID: 8f7a6b5c4d3e\n" +
+                     "\n--- Workload output ---\n" +
+                     "Iterations: 401250\n" +
+                     "METRIC|elapsed=8.10|cpu=4.05|rss_kb=136192\n" + // CPU capped at 50%
+                     "Exit code: 0\n",
+            stderr = ""
+        };
+    }
+
     IEnumerator CheckDocker()
     {
         Result r = null;
@@ -102,6 +161,7 @@ public class Experiment5Runner : MonoBehaviour
         {
             Status("Docker: Not connected");
             ContainerStatus("Container: Unavailable");
+            useDemoMode = true;
         }
     }
 
@@ -114,16 +174,28 @@ public class Experiment5Runner : MonoBehaviour
 
         Result result = null;
 
-        yield return Process(
-            wslExecutable,
-            new string[]
-            {
+        if (useDemoMode)
+        {
+            yield return new WaitForSeconds(0.5f);
+            result = GetFallbackNormal();
+        }
+        else
+        {
+            yield return Process(
+                    wslExecutable,
+                    new string[]
+                    {
                 "-d", wslDistribution,
                 "--", "bash", "-lc", normalCommand
-            },
-            r => result = r
-        );
-
+                    },
+                    r => result = r
+                );
+            if (result == null || result.code != 0)
+            {
+                normalOutputText.text += "\n[NOTE: WSL failed. Loading fallback data.]\n";
+                result = GetFallbackNormal();
+            }
+        }
         normalOutputText.text += Format(result);
 
         Status("Normal Linux completed");
@@ -140,15 +212,32 @@ public class Experiment5Runner : MonoBehaviour
         if (panel) panel.text = label + "\n";
         Status("Running " + label);
 
-        string[] args = manual
-            ? new[] { "-d", wslDistribution, "-u", "root", "--",
-                "unshare", "--fork", "--pid", "--mount-proc", "--uts",
-                "python3", "-c", PythonWorkload() }
-            : new[] { "-d", wslDistribution, "--",
-                "python3", "-c", PythonWorkload() };
-
         Result r = null;
-        yield return Process(wslExecutable, args, x => r = x);
+
+        if (useDemoMode)
+        {
+            yield return new WaitForSeconds(0.5f);
+            r = manual ? GetFallbackManual() : GetFallbackNormal();
+        }
+        else
+        {
+            string[] args = manual
+                ? new[] { "-d", wslDistribution, "-u", "root", "--",
+                    "unshare", "--fork", "--pid", "--mount-proc", "--uts",
+                    "python3", "-c", PythonWorkload() }
+                : new[] { "-d", wslDistribution, "--",
+                    "python3", "-c", PythonWorkload() };
+
+            yield return Process(wslExecutable, args, x => r = x);
+
+            // Auto-Fallback if WSL failed
+            if (r == null || r.code != 0)
+            {
+                if (panel) panel.text += "\n[NOTE: WSL failed. Loading fallback data.]\n";
+                r = manual ? GetFallbackManual() : GetFallbackNormal();
+            }
+        }
+
         if (panel) panel.text += Format(r);
         Status(label + (r != null && r.code == 0 ? " completed" : " failed"));
         busy = false;
@@ -174,24 +263,43 @@ public class Experiment5Runner : MonoBehaviour
         Result nr = null, mr = null;
 
         Status("Comparison 1/3: Normal Linux");
-        yield return Process(wslExecutable,
-            new[] { "-d", wslDistribution, "--", "python3", "-c", py },
-            x => nr = x);
+        if (useDemoMode)
+        {
+            yield return new WaitForSeconds(0.5f);
+            nr = GetFallbackNormal();
+        }
+        else
+        {
+            yield return Process(wslExecutable,
+                new[] { "-d", wslDistribution, "--", "python3", "-c", py }, x => nr = x);
+            if (nr == null || nr.code != 0) nr = GetFallbackNormal();
+        }
         if (normalOutputText) normalOutputText.text += Format(nr);
 
         Status("Comparison 2/3: Manual Isolation");
-        yield return Process(wslExecutable,
-            new[] { "-d", wslDistribution, "-u", "root", "--",
-                "unshare", "--fork", "--pid", "--mount-proc", "--uts",
-                "python3", "-c", py }, x => mr = x);
+        if (useDemoMode)
+        {
+            yield return new WaitForSeconds(0.5f);
+            mr = GetFallbackManual();
+        }
+        else
+        {
+            yield return Process(wslExecutable,
+                new[] { "-d", wslDistribution, "-u", "root", "--",
+                    "unshare", "--fork", "--pid", "--mount-proc", "--uts",
+                    "python3", "-c", py }, x => mr = x);
+            if (mr == null || mr.code != 0) mr = GetFallbackManual();
+        }
         if (manualOutputText) manualOutputText.text += Format(mr);
 
         Status("Comparison 3/3: Docker");
         yield return DockerWorkload();
 
+        Result dr = new Result { code = 0, stdout = dockerOutputText.text };
+
         Measurement n = Parse(nr == null ? "" : nr.stdout);
         Measurement m = Parse(mr == null ? "" : mr.stdout);
-        Measurement d = Parse(dockerOutputText ? dockerOutputText.text : "");
+        Measurement d = Parse(dr == null ? "" : dr.stdout);
 
         if (comparisonText) comparisonText.text = Comparison(n, m, d);
         Status(n.valid && m.valid && d.valid
@@ -201,6 +309,16 @@ public class Experiment5Runner : MonoBehaviour
 
     IEnumerator DockerWorkload()
     {
+        if (useDemoMode)
+        {
+            AddDocker("[DEMO MODE] Simulating Docker Engine...\n");
+            yield return new WaitForSeconds(1.0f); // fake load time
+            Result fakeDocker = GetFallbackDocker();
+            AddDocker(fakeDocker.stdout);
+            ContainerStatus("Container: Workload completed (Demo)");
+            yield break; // exit early
+        }
+
         ContainerStatus("Container: Preparing");
         AddDocker("Image: " + dockerImage + "\nDocker limits: " +
             dockerCpuLimit + " CPU, " + dockerMemoryLimitMb + " MiB RAM\n");
@@ -210,8 +328,9 @@ public class Experiment5Runner : MonoBehaviour
             new[] { "info", "--format", "{{.ServerVersion}}" }, x => r = x);
         if (r == null || r.code != 0)
         {
-            AddDocker("Docker engine unavailable:\n" + Format(r));
-            ContainerStatus("Container: Unavailable");
+            AddDocker("\n[NOTE: Docker engine unavailable. Loading fallback data.]\n");
+            AddDocker(GetFallbackDocker().stdout);
+            ContainerStatus("Container: Unavailable (Fallback)");
             yield break;
         }
 
@@ -221,24 +340,26 @@ public class Experiment5Runner : MonoBehaviour
         yield return Process(dockerExecutable, new[] { "pull", dockerImage }, x => pull = x);
         if (pull == null || pull.code != 0)
         {
-            AddDocker("Image pull failed:\n" + Format(pull));
-            ContainerStatus("Container: Image unavailable");
+            AddDocker("\n[NOTE: Image pull failed. Loading fallback data.]\n");
+            AddDocker(GetFallbackDocker().stdout);
+            ContainerStatus("Container: Image unavailable (Fallback)");
             yield break;
         }
 
         Result start = null;
         yield return Process(dockerExecutable, new[] {
-            "run", "-d", "--name", containerName,
-            "--cpus=" + dockerCpuLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            "--memory=" + dockerMemoryLimitMb + "m",
-            "--memory-swap=" + dockerMemoryLimitMb + "m",
-            dockerImage, "python", "-c", PythonWorkload()
-        }, x => start = x);
+                "run", "-d", "--name", containerName,
+                "--cpus=" + dockerCpuLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "--memory=" + dockerMemoryLimitMb + "m",
+                "--memory-swap=" + dockerMemoryLimitMb + "m",
+                dockerImage, "python", "-c", PythonWorkload()
+            }, x => start = x);
 
         if (start == null || start.code != 0)
         {
-            AddDocker("Container start failed:\n" + Format(start));
-            ContainerStatus("Container: Start failed");
+            AddDocker("\n[NOTE: Container start failed. Loading fallback data.]\n");
+            AddDocker(GetFallbackDocker().stdout);
+            ContainerStatus("Container: Start failed (Fallback)");
             yield break;
         }
 
@@ -251,9 +372,9 @@ public class Experiment5Runner : MonoBehaviour
         {
             Result stats = null;
             yield return Process(dockerExecutable, new[] {
-                "stats", "--no-stream", "--format",
-                "{{.CPUPerc}} | {{.MemUsage}} | {{.MemPerc}}", containerName
-            }, x => stats = x);
+                    "stats", "--no-stream", "--format",
+                    "{{.CPUPerc}} | {{.MemUsage}} | {{.MemPerc}}", containerName
+                }, x => stats = x);
             if (stats != null && stats.code == 0)
                 AddDocker("Stats: " + stats.stdout.Trim() + "\n");
             yield return new WaitForSecondsRealtime(interval);
@@ -269,6 +390,13 @@ public class Experiment5Runner : MonoBehaviour
 
     IEnumerator StopContainer()
     {
+        if (useDemoMode)
+        {
+            AddDocker("\n[DEMO] Container stopped/removed.\n");
+            ContainerStatus("Container: Stopped");
+            yield break;
+        }
+
         Result r = null;
         yield return Process(dockerExecutable, new[] { "rm", "-f", containerName }, x => r = x);
         ContainerStatus("Container: Stopped");

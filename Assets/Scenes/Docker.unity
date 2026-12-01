@@ -673,6 +673,7 @@ MonoBehaviour:
   manualOutputText: {fileID: 459409930}
   dockerOutputText: {fileID: 84370639}
   comparisonText: {fileID: 736244945}
+  useDemoMode: 0
   wslExecutable: wsl.exe
   wslDistribution: Ubuntu
   dockerExecutable: docker.exe
@@ -2527,7 +2528,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.3
-  m_ScrollSensitivity: 1
+  m_ScrollSensitivity: 5
   m_Viewport: {fileID: 381131501}
   m_HorizontalScrollbar: {fileID: 25487259}
   m_VerticalScrollbar: {fileID: 1392851085}
@@ -5163,7 +5164,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.3
-  m_ScrollSensitivity: 1
+  m_ScrollSensitivity: 5
   m_Viewport: {fileID: 1154820870}
   m_HorizontalScrollbar: {fileID: 934572238}
   m_VerticalScrollbar: {fileID: 993054820}
@@ -5676,7 +5677,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.3
-  m_ScrollSensitivity: 1
+  m_ScrollSensitivity: 5
   m_Viewport: {fileID: 1011062729}
   m_HorizontalScrollbar: {fileID: 1262648000}
   m_VerticalScrollbar: {fileID: 392557378}
