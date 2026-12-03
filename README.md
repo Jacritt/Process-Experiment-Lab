@@ -1,11 +1,3 @@
-steps to start: <br>
-open ubuntu terminal <br>
-clone git repo: git clone https://github.come/Jacritt/Process-Experiment-Lab.git process-experiment-lab/ <br>
-chmod +x start.sh <br>
-chmod +x scripts/*.sh <br>
-scripts/setup_ubuntu.sh <br>
-(will prompt for sudo password)<br>
-./start.sh <br>
-<br>
-(after these steps, you should be able to run the docker part of the process-experiment lab) <br>
-when finished, ctrl+c in  ubuntu to shutdown server 
+### How to run the build <br>
+1) Download the Repo as a zip and extract the downloaded .zip file<br>
+2) In the extracted folder, open /final-exe and double-click Process Experiment Lab.exe<br>
