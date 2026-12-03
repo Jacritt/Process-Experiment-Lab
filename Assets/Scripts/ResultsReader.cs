@@ -11,7 +11,7 @@ public static class ResultsReader
     public static string Read(string fileName)
     {
         string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-        string folder = Path.Combine(projectRoot, "results");
+        string folder = Path.Combine(Application.streamingAssetsPath, "results");
 
         // Try the exact name first, then forgiving variants so a hidden or
         // doubled ".txt" extension on Windows doesn't break the scene.
