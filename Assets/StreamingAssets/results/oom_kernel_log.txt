@@ -1,0 +1,5 @@
+[  299.642727] python3 invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0
+[  299.642824]  oom_kill_process+0x106/0x230
+[  299.643502] [  pid  ]   uid  tgid total_vm      rss rss_anon rss_file rss_shmem pgtables_bytes swapents oom_score_adj name
+[  299.643522] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/system.slice/run-p667-i942.scope,task_memcg=/system.slice/run-p667-i942.scope,task=python3,pid=941,uid=0
+[  299.643554] Memory cgroup out of memory: Killed process 941 (python3) total-vm:118704kB, anon-rss:102016kB, file-rss:7012kB, shmem-rss:0kB, UID:0 pgtables:272kB oom_score_adj:0
